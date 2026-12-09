@@ -1,61 +1,47 @@
-from .lynk_co_sensor import LynkCoSensor
+from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+from homeassistant.const import UnitOfLength, UnitOfTemperature, UnitOfTime
+
+from .lynk_co_sensor import LynkCoSensor, diagnostic, updated_at
 
 
 def create_sensors(coordinator, vin):
-    sensors = [
+    return [
         LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Distance To Service",
-            "vehicle_record.maintenanceStatus.distanceToService",
+            coordinator, vin, "Lynk & Co Distance To Service", "vehicle_record.maintenanceStatus.distanceToService",
+            UnitOfLength.KILOMETERS,
+            device_class=SensorDeviceClass.DISTANCE,
+            state_class=SensorStateClass.MEASUREMENT,
+            icon="mdi:wrench-clock",
         ),
         LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Days To Service",
-            "vehicle_record.maintenanceStatus.daysToService",
+            coordinator, vin, "Lynk & Co Days To Service", "vehicle_record.maintenanceStatus.daysToService",
+            UnitOfTime.DAYS,
+            device_class=SensorDeviceClass.DURATION,
+            icon="mdi:wrench-clock",
         ),
         LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Engine Hours To Service",
-            "vehicle_record.maintenanceStatus.engineHoursToService",
+            coordinator, vin, "Lynk & Co Engine Hours To Service", "vehicle_record.maintenanceStatus.engineHoursToService",
+            UnitOfTime.HOURS,
+            device_class=SensorDeviceClass.DURATION,
+            icon="mdi:wrench-clock",
         ),
         LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Engine Coolant Temperature",
-            "vehicle_record.maintenanceStatus.engineCoolantTemperature",
+            coordinator, vin, "Lynk & Co Engine Coolant Temperature",
+            "vehicle_record.maintenanceStatus.engineCoolantTemperature", UnitOfTemperature.CELSIUS,
+            device_class=SensorDeviceClass.TEMPERATURE,
+            state_class=SensorStateClass.MEASUREMENT,
         ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Service Warning Status",
-            "vehicle_record.maintenanceStatus.serviceWarningStatus",
+        # Replaced by the "Service due" binary sensor.
+        diagnostic(coordinator, vin, "Lynk & Co Service Warning Status", "vehicle_record.maintenanceStatus.serviceWarningStatus"),
+        diagnostic(
+            coordinator, vin, "Lynk & Co Engine Oil Level Status", "vehicle_record.maintenanceStatus.engineOilLevelStatus",
+            enabled=True,
         ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Engine Oil Level Status",
-            "vehicle_record.maintenanceStatus.engineOilLevelStatus",
+        diagnostic(
+            coordinator, vin, "Lynk & Co Engine Oil Pressure Status", "vehicle_record.maintenanceStatus.engineOilPressureStatus",
+            enabled=True,
         ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Engine Oil Pressure Status",
-            "vehicle_record.maintenanceStatus.engineOilPressureStatus",
-        ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Washer Fluid Level Status",
-            "vehicle_record.maintenanceStatus.washerFluidLevelStatus",
-        ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Maintenance Status Updated",
-            "vehicle_record.maintenanceStatus.vehicleUpdatedAt",
-        ),
+        # Replaced by the "Washer fluid low" binary sensor.
+        diagnostic(coordinator, vin, "Lynk & Co Washer Fluid Level Status", "vehicle_record.maintenanceStatus.washerFluidLevelStatus"),
+        updated_at(coordinator, vin, "Lynk & Co Maintenance Status Updated", "vehicle_record.maintenanceStatus.vehicleUpdatedAt"),
     ]
-    return sensors

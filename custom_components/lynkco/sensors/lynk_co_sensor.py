@@ -1,13 +1,11 @@
-import logging
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.const import EntityCategory
+from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
-
-_LOGGER = logging.getLogger(__name__)
+from ..entity import MISSING, LynkCoEntity
 
 
-class LynkCoSensor(CoordinatorEntity):
+class LynkCoSensor(LynkCoEntity, SensorEntity):
     def __init__(
         self,
         coordinator,
@@ -16,51 +14,57 @@ class LynkCoSensor(CoordinatorEntity):
         data_path,
         unit_of_measurement=None,
         state_mapping=None,
+        *,
+        display_name=None,
+        device_class=None,
+        state_class=None,
+        precision=None,
+        diagnostic=False,
+        enabled=True,
+        icon=None,
+        value_fn=None,
     ):
-        super().__init__(coordinator)
-        self._vin = vin
-        self._name = name
-        self._data_path = data_path.split(".")
-        self._unit_of_measurement = unit_of_measurement
+        super().__init__(coordinator, vin, name, data_path, display_name=display_name)
         self._state_mapping = state_mapping
-
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"lynk_co_{self._vin}")},
-            manufacturer="Lynk & Co",
-            name=f"Lynk & Co {self._vin}",
-        )
+        self._value_fn = value_fn
+        self._attr_native_unit_of_measurement = unit_of_measurement
+        self._attr_device_class = device_class
+        self._attr_state_class = state_class
+        self._attr_suggested_display_precision = precision
+        self._attr_entity_registry_enabled_default = enabled
+        if diagnostic:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        if icon:
+            self._attr_icon = icon
 
     @property
-    def name(self):
-        return self._name
-
-    @property
-    def state(self):
-        data = self.coordinator.data
-        for key in self._data_path:
-            if data:
-                data = data.get(key)
+    def native_value(self):
+        if self._value_fn:
+            return self._value_fn(self.coordinator.data)
+        data = self._raw()
+        if data is MISSING:
+            return None
         if self._state_mapping:
             return self._state_mapping.get(data, data)
+        if self.device_class == SensorDeviceClass.TIMESTAMP:
+            return dt_util.parse_datetime(data) if isinstance(data, str) else None
         return data
 
-    @property
-    def available(self):
-        data = self.coordinator.data
-        for key in self._data_path:
-            if data is not None and key in data:
-                data = data[key]
-            else:
-                _LOGGER.error(
-                    f"Data path not found: {self._data_path}, coordinator.data: {self.coordinator.data}"
-                )
-                return False  # Data path not found, mark as unavailable
-        return True  # Data path found, mark as available
 
-    @property
-    def unit_of_measurement(self):
-        return self._unit_of_measurement
+def updated_at(coordinator, vin, name, data_path, enabled=False):
+    """Diagnostic 'last updated' timestamp sensor, hidden by default."""
+    return LynkCoSensor(
+        coordinator,
+        vin,
+        name,
+        data_path,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        diagnostic=True,
+        enabled=enabled,
+    )
 
-    @property
-    def unique_id(self):
-        return f"{self._vin}_{self._name}"
+
+def diagnostic(coordinator, vin, name, data_path, unit=None, **kwargs):
+    """Raw-status sensor kept for automations, hidden by default on new installs."""
+    kwargs.setdefault("enabled", False)
+    return LynkCoSensor(coordinator, vin, name, data_path, unit, diagnostic=True, **kwargs)

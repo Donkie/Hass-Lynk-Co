@@ -1,3 +1,14 @@
+1.11.0b1
+Beta: reworked entities. Existing entity IDs and history are kept.
+- Sensors now have proper units and device classes, so history graphs, long-term statistics and unit conversion work. "Updated" sensors are real timestamps.
+- New binary sensors: each door, trunk, hood, tank flap, window and sunroof; seatbelts; charger plugged in; charging; tyre pressure warning; bulb failure; washer fluid low; service due.
+- Raw status codes, "last updated" timestamps and always-empty 12V battery fields are now diagnostic and disabled by default on new installs (existing installs keep what they had enabled).
+- Clearer names: "High-voltage battery", "Electric range", "tyre pressure warning" (these report warnings, not pressures), lock shown as "Doors". The device is now called "Lynk & Co" with model 01.
+- "Time until charged" only shows a value while charging.
+- No longer logs the full vehicle data (including GPS position) at error level.
+- Prompts for re-authentication when the refresh token is rejected.
+- Fixed remote commands not detecting when the car reached the expected state.
+- Requires Home Assistant 2024.1 or newer.
 1.9.0
 Fixed issue with 2FA SMS codes not being sent during the configuration flow.
 Fixed issues #69

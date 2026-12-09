@@ -1,4 +1,4 @@
-from .lynk_co_sensor import LynkCoSensor
+from .lynk_co_sensor import LynkCoSensor, updated_at
 
 
 CHARGER_CONNECTION_STATUS = {
@@ -25,26 +25,16 @@ CHARGER_STATE = {
 
 
 def create_sensors(coordinator, vin):
-    sensors = [
+    return [
         LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Charger connection status",
+            coordinator, vin, "Lynk & Co Charger connection status",
             "vehicle_shadow.evs.chargerStatusData.chargerConnectionStatus",
-            state_mapping=CHARGER_CONNECTION_STATUS,
+            state_mapping=CHARGER_CONNECTION_STATUS, icon="mdi:ev-plug-type2",
         ),
+        updated_at(coordinator, vin, "Lynk & Co Charger Updated", "vehicle_shadow.evs.chargerStatusData.updatedAt"),
         LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Charger Updated",
-            "vehicle_shadow.evs.chargerStatusData.updatedAt",
-        ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Charge state",
+            coordinator, vin, "Lynk & Co Charge state",
             "vehicle_shadow.evs.chargerStatusData.chargerState",
-            state_mapping=CHARGER_STATE,
+            state_mapping=CHARGER_STATE, icon="mdi:ev-station",
         ),
     ]
-    return sensors

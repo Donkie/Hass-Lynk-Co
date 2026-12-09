@@ -18,7 +18,8 @@ Manual testing means copying `custom_components/lynkco` into a Home Assistant co
 
 ## Release process
 
-- Version lives in `custom_components/lynkco/manifest.json`. A push to `main` touching that file auto-tags `v<version>` and creates a GitHub release.
+- Version lives in `custom_components/lynkco/manifest.json`. A push to `main` or `beta` touching that file creates the `v<version>` tag and GitHub release.
+- Beta channel: versions ending in `aN`/`bN`/`rcN` (e.g. `1.11.0b1`) are published as GitHub pre-releases, which HACS only offers to users with "Show beta versions" on. Ship betas from the `beta` branch (the workflow refuses a stable version there); release the final version from `main`.
 - The release body comes from `release-notes`: line 1 must be the version (a PR check compares it to `manifest.json`), the rest is the body. Update both together when bumping.
 - Edit UI strings in `strings.json` only; a PR workflow copies it to `translations/en.json`. If committing directly to `main`, sync `translations/en.json` yourself.
 
@@ -32,7 +33,7 @@ Manual testing means copying `custom_components/lynkco` into a Home Assistant co
 
 **Remote commands (`remote_control_manager.py`)**: thin POST wrappers per action (climate, lock, engine, honk/flash). Service handlers in `__init__.py` first call `ExpectedStateMonitor.expect_state(...)`, which runs a background loop that force-refreshes with backoff (5s → 30s) until the expected state appears or 3 minutes pass, so the UI catches up after a command.
 
-**Entities**: `sensors/*.py` each export `create_sensors(coordinator, vin)` returning `LynkCoSensor` instances (`sensors/lynk_co_sensor.py`), which read a dotted path (e.g. `vehicle_record.battery.chargeLevel`) out of coordinator data with optional `state_mapping`. To add a sensor, add an entry to the relevant module; new modules must be added to `sensor.py`. `unique_id` is `{vin}_{name}`, so renaming a sensor creates a new entity. Binary sensors, lock and device tracker follow the same coordinator pattern in their own top-level files. `entities.md` documents the user-facing entity list.
+**Entities**: `sensors/*.py` each export `create_sensors(coordinator, vin)` returning `LynkCoSensor` instances (`sensors/lynk_co_sensor.py`), which read a dotted path (e.g. `vehicle_record.battery.chargeLevel`) out of coordinator data with optional `state_mapping`. To add a sensor, add an entry to the relevant module; new modules must be added to `sensor.py`. All entities subclass `LynkCoEntity` (`entity.py`: device info, `has_entity_name`, path lookup). `unique_id` is `{vin}_{name}` where `name` is the *historical* name (e.g. "Lynk & Co Battery"); never change it, change the shown name via `display_name=` instead. Use the `diagnostic()` / `updated_at()` helpers for raw-status and timestamp sensors (hidden by default). Binary sensors (`binary_sensor.py`) take an `is_on_fn` mapping raw API values to on/off/unknown. `entities.md` is generated from the entity definitions; keep it in sync.
 
 ## Conventions
 

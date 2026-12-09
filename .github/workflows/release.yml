@@ -1,8 +1,9 @@
-name: Create release tag 
-on: 
+name: Create release
+on:
   push:
-    branches: 
+    branches:
       - main
+      - beta
     paths:
       - 'custom_components/lynkco/manifest.json'
   workflow_dispatch:
@@ -20,36 +21,21 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token }}
 
-      - name: Configure git
-        run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-
-      - name: Extract version and create tag
+      # Versions like 1.11.0b1 / 1.11.0rc1 become GitHub pre-releases, which HACS only
+      # offers to users who enabled "Show beta versions" for this integration.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           VERSION=$(jq -r '.version' custom_components/lynkco/manifest.json)
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "Creating tag for version v$VERSION"
-          git tag "v$VERSION"
-          git push origin "v$VERSION"
-
-      - name: Read release notes
-        id: release-notes
-        run: |
-          BODY=$(tail -n +2 release-notes | tr '\n' ' ')
-          echo "::set-output name=body::$BODY"
-
-      - name: Create GitHub Release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-        with:
-          tag_name: v${{ env.VERSION }}
-          release_name: v${{ env.VERSION }}
-          body: ${{ steps.release-notes.outputs.body }}
-          draft: false
-          prerelease: false
+          PRERELEASE=""
+          if [[ "$VERSION" =~ (a|b|rc)[0-9]+$ ]]; then
+            PRERELEASE="--prerelease"
+          elif [[ "$GITHUB_REF_NAME" == "beta" ]]; then
+            echo "::error::Version $VERSION on the beta branch must end in aN, bN or rcN"
+            exit 1
+          fi
+          # Body = lines after the version header, up to the previous release's version line.
+          awk 'NR > 1 && /^[0-9]+\.[0-9]+/ { exit } NR > 1' release-notes > notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md $PRERELEASE

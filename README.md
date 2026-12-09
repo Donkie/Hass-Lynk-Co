@@ -98,34 +98,25 @@ Based on discussions in #53 it seems that this command will not work without suf
 This has not been tested without sufficient EV battery.
 
 ### Entities
-The integration creates entities for comprehensive monitoring and control of the Lynk & Co vehicle, including both sensors and binary sensors.
+All entities are grouped under one **Lynk & Co** device per car. Highlights:
 
-#### Sensors
-Sensors provide detailed information about various aspects of the vehicle's status and environment. These include:
-
-- **Lynk & Co Odometer**: Measures the total distance the vehicle has traveled in kilometers.
-- **Lynk & Co Battery**: Shows the current battery charge level as a percentage.
-- **Lynk & Co Fuel Level**: Displays the current fuel level in liters.
-- **Lynk & Co Fuel Level Status**: Indicates the status of the fuel level.
-- **Lynk & Co Fuel Distance**: Reports the estimated distance (in kilometers) that can be traveled with the remaining fuel.
-- **Lynk & Co Time Until Charged**: Provides the estimated time (in minutes) until the battery is fully charged.
-- **Lynk & Co Battery Distance**: Shows the estimated distance (in kilometers) that can be traveled on battery power alone.
-- **Lynk & Co Interior Temperature**: Reports the temperature inside the vehicle in degrees Celsius.
-- **Lynk & Co Exterior Temperature**: Displays the temperature outside the vehicle in degrees Celsius.
-- **Lynk & Co Charger Connection Status**: Indicates whether the charger is connected or disconnected.
-- **Lynk & Co Charge State**: Shows the current charging state of the vehicle.
-- **Lynk & Co Address**: Displays the vehicle's current address in a human-readable format.
-- **Lynk & Co Address Raw**: Provides the vehicle's current address in a format that includes raw data, potentially useful for integration with mapping services.
-- **Lynk & Co Door Lock Status**: Indicates the current lock status of the vehicle's doors.
-- **Lynk & Co Last Updated by Car**: Timestamp of the last update received from the vehicle.
-
-#### Binary Sensors
-Binary sensors indicate specific vehicle states that have a true or false condition. These include:
-
-- **Pre Climate Active**: Indicates whether the pre-climate control system is active, ensuring the vehicle's interior is at a comfortable temperature before you enter. It uses the icon `mdi:air-conditioner` to visually represent this feature in the Home Assistant UI.
-- **Vehicle is Running**: Shows if the vehicle's engine is currently running. This sensor is on if car is running either normally or by start engine service.
+- **Lock**: lock/unlock the doors. **Device tracker**: the car's GPS position.
+- **Sensors** (with proper units, so history graphs, statistics and unit conversion work): odometer, high-voltage battery, electric range, fuel level and range, fuel consumption, interior/exterior temperature, time until charged (only while charging), charger status, distance/days to service, trip meters, speed, address, alarm status.
+- **Binary sensors**: each door, trunk, hood, tank flap, each window and the sunroof (open/closed); seatbelts; charger plugged in and charging; engine running; pre-climate active.
+- **Problem sensors**: tyre pressure warning, bulb failure, washer fluid low, service due.
+- **Diagnostic sensors**: raw status codes and "last updated" timestamps for every data group. Most are disabled by default; enable them from the device page if you need them.
 
 For a comprehensive list of all entities, including detailed descriptions and additional sensors, please refer to [Detailed Entities Information](entities.md).
+
+## Beta testing
+
+New features are sometimes released as betas (versions like `1.11.0b1`) before the stable release. To get them:
+
+1. In HACS, open the **Lynk & Co** integration.
+2. Open the ⋮ menu, choose **Redownload**, and turn on **Show beta versions**.
+3. Pick the beta version, download it and restart Home Assistant.
+
+Turn the toggle off again to go back to stable releases only. Please report beta problems in the [issues](https://github.com/Donkie/Hass-Lynk-Co/issues).
 
 ## Troubleshooting
 

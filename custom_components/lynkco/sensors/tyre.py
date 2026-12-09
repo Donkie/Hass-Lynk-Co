@@ -1,37 +1,23 @@
-from .lynk_co_sensor import LynkCoSensor
+from .lynk_co_sensor import diagnostic, updated_at
+
+# These report a warning status (e.g. NO_WARNING), not a pressure. The "Tyre pressure warning"
+# binary sensor summarises them.
+TYRES = {
+    "Driver Front": "driverFrontTyre",
+    "Driver Rear": "driverRearTyre",
+    "Passenger Front": "passengerFrontTyre",
+    "Passenger Rear": "passengerRearTyre",
+}
 
 
 def create_sensors(coordinator, vin):
-    tyre_sensors = [
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Driver Front Tyre Pressure",
-            "vehicle_shadow.vrs.vehicleTyresStatus.driverFrontTyre.pressure",
-        ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Driver Rear Tyre Pressure",
-            "vehicle_shadow.vrs.vehicleTyresStatus.driverRearTyre.pressure",
-        ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Passenger Front Tyre Pressure",
-            "vehicle_shadow.vrs.vehicleTyresStatus.passengerFrontTyre.pressure",
-        ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Passenger Rear Tyre Pressure",
-            "vehicle_shadow.vrs.vehicleTyresStatus.passengerRearTyre.pressure",
-        ),
-        LynkCoSensor(
-            coordinator,
-            vin,
-            "Lynk & Co Tyres Status Updated At",
-            "vehicle_shadow.vrs.vehicleTyresStatus.updatedAt",
-        ),
+    return [
+        diagnostic(
+            coordinator, vin, f"Lynk & Co {label} Tyre Pressure",
+            f"vehicle_shadow.vrs.vehicleTyresStatus.{key}.pressure",
+            display_name=f"{label.capitalize()} tyre pressure warning",
+        )
+        for label, key in TYRES.items()
+    ] + [
+        updated_at(coordinator, vin, "Lynk & Co Tyres Status Updated At", "vehicle_shadow.vrs.vehicleTyresStatus.updatedAt"),
     ]
-    return tyre_sensors
