@@ -118,6 +118,11 @@ async def refresh_tokens(hass):
                     ccc_token = None
                 await token_storage.async_save(stored_tokens)
                 return ccc_token
+            elif response.status in (400, 401):
+                # B2C answers 400 invalid_grant once the refresh token has expired or
+                # been revoked. Retrying can't fix that, only a new login can.
+                _LOGGER.error("Refresh token rejected: %s", await response.text())
+                raise ConfigEntryAuthFailed("Token has expired, please re-authenticate.")
             else:
                 _LOGGER.error("Failed to get new refresh token")
     return None

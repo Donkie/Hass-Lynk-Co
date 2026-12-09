@@ -83,11 +83,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     if DOMAIN not in hass.data:
         hass.data[DOMAIN] = {}
 
-    if entry.entry_id in hass.data[DOMAIN]:
-        # The entry is already set up; possibly due to re-authentication or reload
-        _LOGGER.debug(f"Entry {entry.entry_id} is already set up.")
-        return True
-
     expected_state_monitor = ExpectedStateMonitor()
     hass.data[DOMAIN][entry.entry_id] = {
         DATA_IS_FORCE_UPDATE: False,

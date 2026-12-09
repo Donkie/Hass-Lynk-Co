@@ -3,6 +3,7 @@
     "abort": {
       "already_configured": "This device is already configured.",
       "reauth_failed": "Re-authentication failed. Please try again.",
+      "reauth_successful": "Re-authentication was successful.",
       "unexpected_error": "An unexpected error occurred."
     },
     "error": {
