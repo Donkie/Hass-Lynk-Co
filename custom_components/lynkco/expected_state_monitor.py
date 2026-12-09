@@ -24,25 +24,20 @@ class ExpectedStateMonitor:
         self.expected_states = {}
         self.loop_running = False
         self.lock = asyncio.Lock()
+        # Paths into coordinator data, same as the lock/binary_sensor entities read.
+        # Predicates mirror LynkCoLock.is_locked and LynkCoBinarySensor.is_on.
+        is_running = lambda v: v == "ENGINE_RUNNING" if isinstance(v, str) else bool(v)  # noqa: E731
+        is_locked = lambda v: v in ("DOOR_LOCKS_STATUS_LOCKED", "DOOR_LOCKS_STATUS_SAFE_LOCKED")  # noqa: E731
+        engine = "vehicle_shadow.bvs.engineStatus"
+        locks = "vehicle_shadow.vls.doorLocksStatus"
+        climate = "vehicle_record.climate.preClimateActive"
         self.state_map = {
-            EXPECTED_STATE_ENGINE_ON: (
-                "binary_sensor.lynk_co_vehicle_is_running",
-                "on",
-            ),
-            EXPECTED_STATE_ENGINE_OFF: (
-                "binary_sensor.lynk_co_vehicle_is_running",
-                "off",
-            ),
-            EXPECTED_STATE_UNLOCKED: ("lock.lynk_co_locks", "unlocked"),
-            EXPECTED_STATE_LOCKED: ("lock.lynk_co_locks", "locked"),
-            EXPECTED_STATE_CLIMATE_ON: (
-                "binary_sensor.lynk_co_pre_climate_active",
-                "on",
-            ),
-            EXPECTED_STATE_CLIMATE_OFF: (
-                "binary_sensor.lynk_co_pre_climate_active",
-                "off",
-            ),
+            EXPECTED_STATE_ENGINE_ON: (engine, is_running),
+            EXPECTED_STATE_ENGINE_OFF: (engine, lambda v: not is_running(v)),
+            EXPECTED_STATE_LOCKED: (locks, is_locked),
+            EXPECTED_STATE_UNLOCKED: (locks, lambda v: not is_locked(v)),
+            EXPECTED_STATE_CLIMATE_ON: (climate, bool),
+            EXPECTED_STATE_CLIMATE_OFF: (climate, lambda v: not v),
         }
 
     async def expect_state(self, state, hass, entry):
@@ -92,9 +87,11 @@ class ExpectedStateMonitor:
         to_remove = []
         now = datetime.now()
         for state, timestamp in self.expected_states.items():
-            entity_id, expected_value = self.state_map[state]
-            actual_value = current_states.get(entity_id)
-            if actual_value == expected_value:
+            path, reached = self.state_map[state]
+            value = current_states
+            for key in path.split("."):
+                value = value.get(key) if isinstance(value, dict) else None
+            if value is not None and reached(value):
                 _LOGGER.info(f"State {state} reached the expected value.")
                 to_remove.append(state)
             elif (now - timestamp) > timedelta(minutes=3):
