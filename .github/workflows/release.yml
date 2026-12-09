@@ -8,17 +8,13 @@ on:
       - 'custom_components/lynkco/manifest.json'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Generate GitHub App token
-        uses: actions/create-github-app-token@v1
-        id: app-token
-        with:
-          app-id: ${{ secrets.HASSLYNKCORELEASEBOTID }}
-          private-key: ${{ secrets.HASSLYNKCORELEASEBOTPRIVATEKEY }}
-
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -26,7 +22,7 @@ jobs:
       # offers to users who enabled "Show beta versions" for this integration.
       - name: Create GitHub release
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(jq -r '.version' custom_components/lynkco/manifest.json)
           PRERELEASE=""
